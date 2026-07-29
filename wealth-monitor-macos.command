@@ -5,6 +5,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 STATE_DIR="${WEALTH_MONITOR_DATA_DIR:-$HOME/.wealth-monitor}"
 PID_FILE="$STATE_DIR/wealth-monitor.pid"
 LOG_FILE="$STATE_DIR/wealth-monitor.log"
+VENV="$STATE_DIR/venv"
 URL="http://127.0.0.1:8765"
 
 server_pid() {
@@ -12,7 +13,7 @@ server_pid() {
   [ -f "$PID_FILE" ] && pid=$(sed -n '1p' "$PID_FILE")
   case "$pid" in (*[!0-9]*|'') return 1 ;; esac
   kill -0 "$pid" 2>/dev/null || return 1
-  ps -p "$pid" -o command= | grep -q "$ROOT/.venv/bin/wealth-monitor" || return 1
+  ps -p "$pid" -o command= | grep -q '[Pp]ython -m wealth_monitor\.app$' || return 1
   printf '%s\n' "$pid"
 }
 
@@ -22,9 +23,9 @@ start() {
     echo "Wealth Monitor 已运行（PID ${pid}）"
     return
   fi
-  [ -x "$ROOT/.venv/bin/wealth-monitor" ] || setup
+  [ -x "$VENV/bin/python" ] || setup
   /usr/bin/screen -dmS wealth-monitor /bin/sh -c \
-    "echo \$\$ > '$PID_FILE' && exec '$ROOT/.venv/bin/wealth-monitor' >>'$LOG_FILE' 2>&1"
+    "cd '$ROOT' && echo \$\$ > '$PID_FILE' && exec '$VENV/bin/python' -m wealth_monitor.app >>'$LOG_FILE' 2>&1"
   count=0
   until curl -fsS "$URL/api/health" >/dev/null 2>&1; do
     count=$((count + 1))
@@ -58,8 +59,10 @@ stop() {
 }
 
 setup() {
-  python3 -m venv "$ROOT/.venv"
-  "$ROOT/.venv/bin/python" -m pip install -e "$ROOT"
+  mkdir -p "$STATE_DIR"
+  chmod 700 "$STATE_DIR"
+  python3 -m venv "$VENV"
+  "$VENV/bin/python" -m pip install -e "$ROOT"
 }
 
 case "${1:-toggle}" in

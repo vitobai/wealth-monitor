@@ -1,6 +1,6 @@
 [project]
 name = "wealth-monitor"
-version = "1.0.0"
+version = "1.0.1"
 description = "Local-first multi-channel investment ledger with explainable real annualized returns"
 readme = "README.md"
 license = "Apache-2.0"

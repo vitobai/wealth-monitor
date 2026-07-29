@@ -61,7 +61,8 @@ wealth-monitor
 服务只允许监听 `127.0.0.1` 或 `localhost`。SQLite 不需要单独启动，停止 Web 服务不会删除数据。
 
 macOS 用户也可以双击 `wealth-monitor-macos.command`，或用它执行
-`start|stop|restart|status`。这是可选便捷入口，核心服务仍使用标准 Python 命令。
+`setup|start|stop|restart|status`。脚本会把专用虚拟环境保存在
+`~/.wealth-monitor/venv`，避免代码目录移动或云盘同步影响运行；核心服务仍使用标准 Python 命令。
 
 ## 使用虚构数据体验
 

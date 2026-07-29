@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 DATA_DIR = Path(
     os.environ.get("WEALTH_MONITOR_DATA_DIR", Path.home() / ".wealth-monitor")
 ).expanduser()
