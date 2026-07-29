@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,6 +9,15 @@ from wealth_monitor.services import lifetime_xirr
 
 
 class PublicReleaseTests(unittest.TestCase):
+    @unittest.skipIf(os.name == "nt", "POSIX permissions only")
+    def test_existing_database_parent_permissions_are_not_changed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            parent = Path(directory)
+            os.chmod(parent, 0o755)
+            connection = connect(parent / "demo.sqlite")
+            connection.close()
+            self.assertEqual(parent.stat().st_mode & 0o777, 0o755)
+
     def test_demo_is_multi_channel_and_calculates_real_returns(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "demo.sqlite"

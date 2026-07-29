@@ -130,8 +130,9 @@ def migrate(connection: sqlite3.Connection) -> None:
 
 
 def connect(path: Path) -> sqlite3.Connection:
+    parent_was_missing = not path.parent.exists()
     path.parent.mkdir(parents=True, exist_ok=True)
-    if os.name != "nt":
+    if os.name != "nt" and parent_was_missing:
         os.chmod(path.parent, 0o700)
     connection = sqlite3.connect(path, timeout=30)
     connection.row_factory = sqlite3.Row
