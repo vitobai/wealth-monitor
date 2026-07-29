@@ -1,0 +1,24 @@
+.DS_Store
+.env
+.pytest_cache/
+.runtime/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Personal financial data and generated artifacts
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.pdf
+*.ndjson
+*.bak
+*.log
+data/
+backups/
+output/
+config.json

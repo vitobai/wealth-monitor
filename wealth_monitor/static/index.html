@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>理财收益监控</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div>
+      <div class="brand-line">
+        <h1>理财收益监控</h1>
+        <span class="version">V1.0</span>
+        <span class="service-status"><i></i>本地服务运行中</span>
+      </div>
+      <p id="coverage" class="muted">正在读取本地账本…</p>
+    </div>
+    <div class="header-actions">
+      <div class="global-user">
+        <span class="muted">当前用户</span>
+        <button id="switch-user" class="secondary user-switch"><span class="mini-avatar">?</span><span>选择用户</span></button>
+      </div>
+      <button id="data-center-button" class="secondary">数据中心</button>
+      <div class="refresh-action">
+        <button id="refresh">获取最新公开数据</button>
+        <span id="refresh-meta" class="muted">公开数据尚未获取</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="toolbar">
+      <label>截至日期<input id="asof" type="date"></label>
+      <div class="control-group">
+        <span>产品表现</span>
+        <div id="windows" class="segmented">
+          <button data-window="1m" class="active">近1月</button>
+          <button data-window="3m">近3月</button>
+          <button data-window="6m">近6月</button>
+          <button data-window="1y">近1年</button>
+        </div>
+      </div>
+      <label>我的实际区间<select id="snapshot-range"></select></label>
+      <button id="apply" class="secondary">应用</button>
+    </section>
+
+    <section class="hero">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">组合全貌</p>
+          <h2>我的真实收益</h2>
+        </div>
+        <span id="lifetime-note" class="muted"></span>
+      </div>
+      <div id="metrics" class="metrics"></div>
+    </section>
+
+    <div class="overview-grid">
+      <section>
+          <div class="section-heading"><h2>资产分布</h2><span class="muted">占比与完整持有期年化</span></div>
+        <div class="allocation-columns">
+          <div><h3>资产类别</h3><div id="asset-allocation"></div></div>
+          <div><h3>持有平台</h3><div id="platform-allocation"></div></div>
+        </div>
+      </section>
+      <section>
+        <div class="section-heading"><h2>规则组合复盘</h2><span class="muted">基于可解释指标</span></div>
+        <div id="portfolio-review" class="empty">正在生成组合复盘。</div>
+      </section>
+    </div>
+
+    <section class="products-section">
+      <div class="section-heading product-heading">
+        <div>
+          <p class="eyebrow">逐项复盘</p>
+          <h2>产品清单</h2>
+        </div>
+        <div class="filters">
+          <label class="holding-toggle"><input id="current-only" type="checkbox" checked>仅当前持有</label>
+          <label>平台<select id="platform-filter"><option value="">全部平台</option></select></label>
+          <label>建议
+            <select id="filter">
+              <option value="">全部</option>
+              <option value="review">优先复盘</option>
+              <option value="watch">继续观察</option>
+              <option value="keep">状态良好</option>
+              <option value="missing">数据不足</option>
+              <option value="closed">已清仓</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="product-table">
+          <thead>
+            <tr>
+              <th data-key="name">产品</th>
+              <th class="right" data-key="market_value_cny">当前市值</th>
+              <th data-key="lifetime">完整年化</th>
+              <th data-key="mine">实际区间年化</th>
+              <th id="market-column-label" data-key="product">产品近1月</th>
+              <th data-key="recommendation">建议</th>
+              <th data-key="last_event_date">最后一次买卖</th>
+            </tr>
+          </thead>
+          <tbody id="products"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="manual-entry">
+      <div>
+        <p class="eyebrow">补充事实</p>
+        <h2>把新事实写入账本</h2>
+        <p id="manual-user-context" class="muted">先匹配当前用户的已有产品，再核对交易事实；不会自动改写原始导入数据。</p>
+      </div>
+      <div class="chat">
+        <textarea id="chat" placeholder="例如：005882，2026.7.30卖出5000元。若持仓已通过文件上传，不必重复填写当前市值。"></textarea>
+        <button id="interpret">识别并核对</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="entry-dialog" class="entry-dialog">
+    <button class="dialog-close secondary" data-close="entry-dialog" aria-label="关闭">×</button>
+    <div id="chat-result"></div>
+  </dialog>
+
+  <dialog id="detail-dialog">
+    <button class="dialog-close secondary" data-close="detail-dialog" aria-label="关闭">×</button>
+    <div id="detail"></div>
+  </dialog>
+
+  <dialog id="data-dialog">
+    <button class="dialog-close secondary" data-close="data-dialog" aria-label="关闭">×</button>
+    <div class="dialog-title">
+      <p class="eyebrow">数据与维护</p>
+      <h2>数据中心</h2>
+      <p id="data-user-context" class="muted">选择用户后才能查看和导入数据。</p>
+    </div>
+    <div class="data-actions">
+      <form id="import-form">
+        <h3>导入支付宝文件</h3>
+        <label>持仓 PDF<input id="holdings-file" type="file" accept="application/pdf" required></label>
+        <label>明细 PDF（可选）<input id="details-file" type="file" accept="application/pdf"></label>
+        <button type="submit">开始导入</button>
+      </form>
+      <div class="backup-card">
+        <h3>本地备份</h3>
+        <p class="muted">创建一份可恢复的 SQLite 数据库副本。</p>
+        <button id="backup-button" class="secondary">立即备份</button>
+      </div>
+    </div>
+    <div id="data-summary" class="status-summary"></div>
+    <section class="inner-section">
+      <div class="section-heading"><h3>公开基金获取状态</h3><span id="fund-status-count" class="muted"></span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>基金</th><th>状态</th><th>最后尝试</th><th>最后成功</th><th>净值覆盖至</th></tr></thead>
+          <tbody id="fund-status-list"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="inner-section">
+      <div class="section-heading"><h3>最近导入</h3><span class="muted">解析结果可追溯</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>时间</th><th>文件</th><th>类型</th><th>状态</th><th>识别记录</th></tr></thead>
+          <tbody id="import-list"></tbody>
+        </table>
+      </div>
+    </section>
+  </dialog>
+
+  <dialog id="user-dialog" class="user-dialog">
+    <div class="user-dialog-content">
+      <p class="eyebrow">全局账本</p>
+      <h2>先选择用户</h2>
+      <p class="muted">选择后，查看、上传、补录、刷新和备注都会限定在该用户名下。</p>
+      <input id="user-picker" type="hidden">
+      <div id="user-cards" class="user-cards" role="radiogroup" aria-label="选择用户"></div>
+      <div id="user-picker-meta" class="user-picker-meta"></div>
+      <div class="user-dialog-actions">
+        <button id="enter-user">进入账本</button>
+        <button id="cancel-user" class="secondary" type="button">取消</button>
+      </div>
+      <details class="create-user">
+        <summary>新增用户</summary>
+        <form id="create-user-form">
+          <label>用户 ID<input id="new-user-id" required maxlength="64" pattern="[A-Za-z0-9_.-]+"></label>
+          <label>显示名称<input id="new-user-name" required maxlength="80"></label>
+          <button type="submit" class="secondary">创建并进入</button>
+        </form>
+      </details>
+    </div>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
